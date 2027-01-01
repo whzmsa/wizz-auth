@@ -1,5 +1,6 @@
 package me.whzmsa.mc.wizz.auth;
 
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -7,10 +8,6 @@ import java.util.UUID;
 
 import me.whzmsa.mc.wizz.core.LegacyText;
 import me.whzmsa.mc.wizz.auth.hold.HoldManager;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -34,35 +31,30 @@ public final class AuthManager {
 	private AuthManager() {
 	}
 
-	public static void init() {
-		config = AuthConfig.load(FabricLoader.getInstance().getConfigDir().resolve("auth.json"));
-		AccountStore.load();
+	public static void init(Path configDir) {
+		config = AuthConfig.load(configDir.resolve("auth.json"));
+		AccountStore.load(configDir);
+	}
 
-		AuthCommands.register();
+	public static void serverStarted(MinecraftServer server) {
+		active = server.isDedicatedServer() && config.isEnabled(server);
+		if (active) {
+			passwordWorker = new PasswordWorker(server::execute);
+			AuthLog.LOGGER.info("Offline-mode login system enabled");
+		}
+	}
 
-		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-			// Offline-mode servers only; singleplayer/LAN worlds never need this.
-			active = server.isDedicatedServer() && config.isEnabled(server);
+	public static void serverStopping() {
+		active = false;
+		SESSIONS.clear();
+		if (passwordWorker != null) {
+			passwordWorker.close();
+			passwordWorker = null;
+		}
+	}
 
-			if (active) {
-				passwordWorker = new PasswordWorker(server::execute);
-				WizzAuth.LOGGER.info("Offline-mode login system enabled");
-			}
-		});
-
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			active = false;
-			SESSIONS.clear();
-			if (passwordWorker != null) {
-				passwordWorker.close();
-				passwordWorker = null;
-			}
-		});
-
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> beginAuth(handler.getPlayer()));
-
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SESSIONS.remove(handler.getPlayer().getUUID()));
-		ServerTickEvents.END_SERVER_TICK.register(AuthManager::onTick);
+	public static void disconnect(ServerPlayer player) {
+		SESSIONS.remove(player.getUUID());
 	}
 
 	public static boolean isActive() {
@@ -97,7 +89,7 @@ public final class AuthManager {
 		}
 	}
 
-	private static void onTick(MinecraftServer server) {
+	public static void onTick(MinecraftServer server) {
 		if (!active || SESSIONS.isEmpty() || config.timeoutSeconds <= 0) {
 			return;
 		}
@@ -236,7 +228,7 @@ public final class AuthManager {
 	}
 
 	private static void passwordFailure(ServerPlayer player, RuntimeException failure) {
-		WizzAuth.LOGGER.error("Password operation failed for {} ({})", player.getGameProfile().name(), failure.getClass().getSimpleName());
+		AuthLog.LOGGER.error("Password operation failed for {} ({})", player.getGameProfile().name(), failure.getClass().getSimpleName());
 		error(player, "Authentication failed. Please try again.");
 	}
 

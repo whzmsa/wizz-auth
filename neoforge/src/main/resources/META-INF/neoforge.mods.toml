@@ -1,0 +1,26 @@
+license="AGPL-3.0-or-later"
+[[mods]]
+modId="wizz_auth"
+version="${version}"
+displayName="Wizz Auth"
+description="Offline-mode server authentication."
+[[mixins]]
+config="wizz_auth.mixins.json"
+[[dependencies.wizz_auth]]
+modId="neoforge"
+type="required"
+versionRange="[26.3.0.119,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.wizz_auth]]
+modId="minecraft"
+type="required"
+versionRange="[26.3]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.wizz_auth]]
+modId="wizz_core"
+type="required"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

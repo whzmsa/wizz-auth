@@ -9,7 +9,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 
-import me.whzmsa.mc.wizz.auth.WizzAuth;
 import net.minecraft.server.MinecraftServer;
 
 /** Contents of {@code config/auth.json}. */
@@ -32,14 +31,14 @@ public final class AuthConfig {
 				AuthConfig defaults = new AuthConfig();
 				Files.createDirectories(path.getParent());
 				Files.writeString(path, GSON.toJson(defaults));
-				WizzAuth.LOGGER.info("Created default auth config at {}", path);
+				AuthLog.LOGGER.info("Created default auth config at {}", path);
 				return defaults;
 			}
 
 			AuthConfig loaded = GSON.fromJson(Files.readString(path), AuthConfig.class);
 			return loaded != null ? loaded : new AuthConfig();
 		} catch (Exception e) {
-			WizzAuth.LOGGER.error("Could not load auth config from {}: {}", path, e.getMessage());
+			AuthLog.LOGGER.error("Could not load auth config from {}: {}", path, e.getMessage());
 			return new AuthConfig();
 		}
 	}

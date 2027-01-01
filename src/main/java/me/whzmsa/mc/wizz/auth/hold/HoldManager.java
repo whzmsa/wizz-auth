@@ -7,14 +7,13 @@ import java.util.Set;
 import java.util.UUID;
 
 import me.whzmsa.mc.wizz.auth.AuthManager;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -41,26 +40,17 @@ public final class HoldManager {
 	private HoldManager() {
 	}
 
-	public static void init() {
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			tickCounter++;
+	public static void onTick(MinecraftServer server) {
+		tickCounter++;
+		if (HELD.isEmpty() || tickCounter % 40 != 0) return;
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (HELD.contains(player.getUUID())) applyHoldVisuals(player);
+		}
+	}
 
-			if (HELD.isEmpty() || tickCounter % 40 != 0) {
-				return;
-			}
-
-			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-				if (HELD.contains(player.getUUID())) {
-					applyHoldVisuals(player);
-				}
-			}
-		});
-
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			UUID uuid = handler.getPlayer().getUUID();
-			HELD.remove(uuid);
-			LAST_WARN.remove(uuid);
-		});
+	public static void disconnect(ServerPlayer player) {
+		HELD.remove(player.getUUID());
+		LAST_WARN.remove(player.getUUID());
 	}
 
 	public static void hold(ServerPlayer player) {

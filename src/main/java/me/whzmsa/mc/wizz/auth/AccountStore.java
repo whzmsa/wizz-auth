@@ -9,33 +9,32 @@ import java.util.UUID;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import me.whzmsa.mc.wizz.auth.WizzAuth;
-import net.fabricmc.loader.api.FabricLoader;
 
 /** Persistent account storage, kept in {@code config/auth-users.json}. */
 public final class AccountStore {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("auth-users.json");
+	private static Path path;
 
 	private static final Map<String, Account> ACCOUNTS = new LinkedHashMap<>();
 
 	private AccountStore() {
 	}
 
-	public static synchronized void load() {
+	public static synchronized void load(Path configDir) {
+		path = configDir.resolve("auth-users.json");
 		ACCOUNTS.clear();
 
-		if (!Files.exists(PATH)) {
+		if (!Files.exists(path)) {
 			return;
 		}
 
 		try {
-			Data data = GSON.fromJson(Files.readString(PATH), Data.class);
+			Data data = GSON.fromJson(Files.readString(path), Data.class);
 			if (data != null && data.accounts != null) {
 				ACCOUNTS.putAll(data.accounts);
 			}
 		} catch (Exception e) {
-			WizzAuth.LOGGER.error("Could not read account file {}: {}", PATH, e.getMessage());
+			AuthLog.LOGGER.error("Could not read account file {}: {}", path, e.getMessage());
 		}
 	}
 
@@ -54,12 +53,12 @@ public final class AccountStore {
 
 	private static void save() {
 		try {
-			Files.createDirectories(PATH.getParent());
+			Files.createDirectories(path.getParent());
 			Data data = new Data();
 			data.accounts = new LinkedHashMap<>(ACCOUNTS);
-			Files.writeString(PATH, GSON.toJson(data));
+			Files.writeString(path, GSON.toJson(data));
 		} catch (Exception e) {
-			WizzAuth.LOGGER.error("Could not save account file {}: {}", PATH, e.getMessage());
+			AuthLog.LOGGER.error("Could not save account file {}: {}", path, e.getMessage());
 		}
 	}
 

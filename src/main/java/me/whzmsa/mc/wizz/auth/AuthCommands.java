@@ -3,8 +3,7 @@ package me.whzmsa.mc.wizz.auth;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 
-import me.whzmsa.mc.wizz.auth.WizzAuth;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -15,21 +14,12 @@ public final class AuthCommands {
 	private AuthCommands() {
 	}
 
-	public static void register() {
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-			try {
-				dispatcher.register(Commands.literal("login")
-					.then(Commands.argument("password", StringArgumentType.word())
-						.executes(AuthCommands::login)));
-
-				dispatcher.register(Commands.literal("register")
-					.then(Commands.argument("password", StringArgumentType.word())
-						.then(Commands.argument("confirmation", StringArgumentType.word())
-							.executes(AuthCommands::register))));
-			} catch (Exception e) {
-				WizzAuth.LOGGER.error("Could not register login/register commands: {}", e.getMessage());
-			}
-		});
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(Commands.literal("login")
+			.then(Commands.argument("password", StringArgumentType.word()).executes(AuthCommands::login)));
+		dispatcher.register(Commands.literal("register")
+			.then(Commands.argument("password", StringArgumentType.word())
+				.then(Commands.argument("confirmation", StringArgumentType.word()).executes(AuthCommands::register))));
 	}
 
 	private static int login(CommandContext<CommandSourceStack> context) {
