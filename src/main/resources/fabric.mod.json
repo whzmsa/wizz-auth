@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "wizz_auth",
+  "version": "${version}",
+  "name": "wizz-auth",
+  "description": "Offline-mode server authentication.",
+  "authors": [
+    "whzmsa"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "wizz_core": ">=1.0.0"
+  },
+  "entrypoints": {
+    "main": [
+      "me.whzmsa.mc.wizz.auth.WizzAuth"
+    ]
+  },
+  "mixins": [
+    "wizz_auth.mixins.json"
+  ],
+  "breaks": {
+    "wizz": "*"
+  }
+}
